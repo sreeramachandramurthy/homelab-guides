@@ -1,0 +1,82 @@
+---
+sidebar_position: 2
+---
+
+# Migrate Repository from SHA-1 to SHA-256
+
+To migrate an existing local SHA-1 repository to SHA-256, initialize a new empty repository with `--object-format=sha256` and pipe Git commit history into it using `git fast-export` and `git fast-import`.
+
+## Convert an existing local repository
+
+Run these commands from inside the current local repository folder:
+
+1. Create a temporary SHA-256 repository in `/tmp` or another temporary folder:
+
+    ```bash
+    git init --object-format=sha256 /tmp/repo-sha256
+    ```
+
+2. Export existing branches and tags into the temporary repository:
+
+    ```bash
+    git fast-export --all | git -C /tmp/repo-sha256 fast-import
+    ```
+
+3. Back up the current `.git` folder:
+
+    ```bash
+    mv .git .git-sha1-backup
+    ```
+
+4. Move the new SHA-256 `.git` folder into the current project directory:
+
+    ```bash
+    mv /tmp/repo-sha256/.git .git
+    rm -rf /tmp/repo-sha256
+    ```
+
+5. Point `HEAD` to branch and sync the index without changing the working files:
+
+    ```bash
+    git symbolic-ref HEAD refs/heads/main
+    git reset --mixed
+    ```
+
+    :::tip
+
+    Use `master` if branch name is not `main`
+
+    :::
+
+6. Verify the format:
+
+    ```bash
+    git rev-parse --show-object-format
+    ```
+
+    :::info
+    Expected output: `sha256`
+    :::
+
+7. Connect to the remote and push:
+
+    ```bash
+    git remote add origin <your-sha256-repository-url>
+    git push -u origin --all
+    git push --tags
+    ```
+
+8. After confirming that everything pushed successfully and `git status` looks right, delete the `.git-sha1-backup` folder:
+
+    ```bash
+    rm -rf .git-sha1-backup
+    ```
+
+## Check before deleting the old folder
+
+- **Signed commits and tags:**  
+  `git fast-export` strips GPG/SSH cryptographic signatures by default or fails if `--signed-tags=abort` is triggered. Commit hashes change from 40 characters to 64 characters.
+- **Commit hashes in messages:**  
+  Any old 40-character SHA-1 hashes referenced inside commit messages, scripts, or submodules will not automatically rewrite to the new 64-character SHA-256 hashes.
+- **Untracked files:**  
+  `fast-export` only moves tracked, committed files. Manually copy over any local `.env` files, build folders, or untracked assets from old directory before removing it.
