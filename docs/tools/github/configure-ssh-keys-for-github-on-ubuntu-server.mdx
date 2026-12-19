@@ -1,0 +1,84 @@
+# Configure SSH Keys for GitHub on Ubuntu Server
+
+## Overview
+
+This guide shows you how to configure SSH keys for GitHub on an Ubuntu server. Once configured, you can use `git clone`, `git pull`, and `git push` without entering a username, password, or Personal Access Token (PAT).
+
+## Steps
+
+### Generate a new SSH Key Pair
+
+Create an ED25519 SSH key on the Ubuntu server:
+
+```bash
+ssh-keygen -t ed25519 -C "Ubuntu Server - GitHub"
+```
+
+* Press `Enter` to accept the default file location (`/home/<username>/.ssh/id_ed25519`), or enter a custom location such as `/home/<username>/.ssh/github.com`.
+* Press `Enter` twice to leave the passphrase empty. This is recommended for automated server environments because it prevents password prompts.
+
+### Add Key to SSH Agent
+
+Start the SSH agent:
+
+```bash
+eval "$(ssh-agent -s)"
+```
+
+Add the key:
+
+```bash
+ssh-add ~/.ssh/github.com
+```
+
+### Copy Public SSH Key
+
+Open the public key (the file ending in `.pub`) and copy its contents.
+
+```bash
+cat ~/.ssh/github.com.pub
+```
+
+### Add Public Key to GitHub
+
+1. Log in to GitHub.
+2. Click the profile picture in the upper-right corner and select Settings.
+3. In the left sidebar, click SSH and GPG keys.
+4. Click the green New SSH key button.
+5. Give the key a descriptive title (for example, "Personal Laptop").
+6. Leave the Key type as Authentication Key.
+7. Paste your copied key into the Key field.
+8. Click **Add SSH key**.
+
+### Switch GitHub Repository from HTTPS to SSH
+
+If the server repository was set up using HTTPS, update its remote URL to use SSH.
+
+Navigate to the repository folder on the server:
+
+```bash
+cd /workspace/path/to/repo
+```
+
+Update the remote URL:
+
+```bash
+git remote set-url origin git@github.com:<github-username>/repository.git
+```
+
+### Test Your Connection
+
+Test the setup:
+
+```bash
+ssh -T git@github.com
+```
+
+If successful, you will see a warning message followed by:
+
+> Hi username! You've successfully authenticated, but GitHub does not provide shell access.
+
+## References
+
+1. [generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent)
+2. [adding-a-new-ssh-key-to-your-github-account](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account)
