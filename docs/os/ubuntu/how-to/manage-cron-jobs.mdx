@@ -1,0 +1,81 @@
+# Manage Cron Jobs
+
+## Cron Expression
+
+A standard cron expression has five space-separated fields. An asterisk (*) is a wildcard for "every".
+
+| Position | Field         | Values   | Meaning                                     |
+| :------: | :-----------: | :------: | ------------------------------------------- |
+| 1st      | Minute        | 0 to 59  | Minute of the hour               |
+| 2nd      | Hour          | 0 to 23  | Hour of the day (24-hour clock)  |
+| 3rd      | Day of Month  | 1 to 31  | Day of the month                 |
+| 4th      | Month         | 1 to 12  | Month of the year                |
+| 5th      | Day of Week   | 0 to 6   | Day of the week                  |
+
+:::info
+
+Cron jobs run in the server or scheduler's local time zone, which is often UTC. Verify the server's time zone before scheduling a job.
+
+:::
+
+## View Cron Jobs
+
+Use these commands to view cron jobs:
+
+| Scope             | Command                                           | What It Shows                                                                  |
+| :---------------: | ------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Current User      | `crontab -l`                                      | Scheduled jobs for the user currently logged in.                               |
+| Specific User     | `sudo crontab -u <username> -l`                   | Scheduled jobs for another user.                                               |
+| Root User         | `sudo crontab -l`                                 | Scheduled jobs running with root privileges.                                   |
+| System-Wide       | `cat /etc/crontab`                                | Core system cron jobs (includes a column for which user runs each job).        |
+| Periodic Folders  | `ls -la /etc/cron.{hourly,daily,weekly,monthly}`  | Scripts dropped into Ubuntu's pre-configured schedule directories.             |
+
+## Execution Logs
+
+To verify that cron jobs are triggering, check `syslog` for cron activity:
+
+```bash
+grep CRON /var/log/syslog
+```
+
+## Delete Cron Jobs
+
+To delete a specific cron job:
+
+1. Open the crontab editor.
+
+	```bash
+	crontab -e
+	```
+
+	:::info
+	
+	If the job was added with `sudo`, run `sudo crontab -e` instead.
+
+	:::
+
+2. Remove or disable the job:
+    1. To permanently delete the job, remove the entire line.
+    2. To temporarily disable the job, add `#` at the beginning of the line to comment it out.
+3. Save and exit.
+4. Verify:
+
+    ```bash
+	crontab -l
+	```
+
+:::tip
+
+Alternatively, filter the job out by tag and delete it with one command without opening an editor:
+
+```bash
+crontab -l | grep -v "<tag>" | crontab -
+```
+
+:::
+
+:::danger
+
+Do not run `crontab -r`. It will wipe out every cron job for the user without a confirmation prompt.
+
+:::
